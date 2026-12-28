@@ -2,271 +2,140 @@
 
 ## 1. Project Overview
 
-Federated Learning (FL) enables multiple healthcare institutions to collaboratively train machine learning models without sharing their raw patient data.
+Federated learning allows healthcare institutions to train a shared model without sending raw patient images to a central server. However, shared model updates can still reveal information about local training data.
 
-However, shared model updates may reveal sensitive information about patients. Different healthcare institutions may also require different levels of privacy protection.
+This project proposes a client-specific privacy budget based on each healthcare institution’s sensitivity score. The goal is to balance privacy protection, classification performance, and communication cost.
 
-This project proposes a sensitivity-aware federated learning framework that assigns client-specific privacy budgets using differential privacy and reduces communication overhead through Top-k gradient sparsification.
-
-Preliminary experiments are conducted using the PneumoniaMNIST dataset across five non-IID healthcare clients.
-
-> Research scope: Adaptive differential privacy and Top-k sparsification are proposed components that require further implementation and evaluation.
+The preliminary experiments use PneumoniaMNIST chest X-rays across five simulated healthcare clients. Adaptive differential privacy and Top-k sparsification are proposed components that have not yet been implemented or evaluated.
 
 ## 2. Project Objectives
 
-- Implement federated learning for medical image classification.
-- Keep medical images within their respective healthcare clients.
-- Assign sensitivity scores to individual clients.
-- Allocate adaptive privacy budgets based on client sensitivity.
-- Apply differential privacy using DP-SGD.
-- Reduce communication overhead using Top-k sparsification.
-- Aggregate local models using Weighted FedAvg.
-- Evaluate classification performance using accuracy and macro F1-score.
+- Classify chest X-rays as normal or pneumonia using federated learning.
+- Keep medical images at their local clients.
+- Assign each client a sensitivity score and a corresponding privacy budget.
+- Use differentially private stochastic gradient descent (DP-SGD) to clip gradients and add calibrated noise.
+- Reduce communication cost through Top-k sparsification.
+- Evaluate classification performance using accuracy, macro F1-score, and a confusion matrix.
 
-## 3. System Workflow
+## 3. System Architecture
 
-The proposed framework follows these stages:
-
-1. Initialize the global CNN model.
-2. Distribute the global model to five healthcare clients.
-3. Train the model locally on each client's medical images.
-4. Assign client-specific sensitivity scores.
-5. Calculate adaptive privacy budgets.
-6. Apply gradient clipping and noise addition using DP-SGD.
-7. Apply Top-k gradient sparsification.
-8. Send processed model updates to the central server.
-9. Aggregate updates using Weighted FedAvg.
-10. Repeat the process for subsequent training rounds.
-
-### System Architecture
+The central server sends the global model to five healthcare clients. Each client trains a local CNN on its own images. In the proposed workflow, the client applies its privacy budget and sparsifies the protected update before sending it to the server. The server combines the updates using weighted federated averaging.
 
 <p align="center">
-  <img src="img/architecture.png" width="100%">
-</p>
-
-<p align="center">
-  <b>Figure 1: Proposed Sensitivity-Aware Adaptive Privacy-Preserving Federated Learning Architecture</b>
+  <img src="img/Figure_1_Proposed_Architecture.png" width="100%" alt="Proposed federated learning architecture">
+  <br>
+  <em>Figure 1. Proposed sensitivity-aware adaptive privacy-preserving federated learning architecture.</em>
 </p>
 
 ## 4. Dataset Description
 
-Dataset: PneumoniaMNIST
-
-The project uses PneumoniaMNIST from the MedMNIST v2 collection for binary chest X-ray classification.
-
-### Dataset Statistics
-
-| Parameter | Value |
-|---|---|
-| Total Images | 5,856 |
-| Training Images | 4,708 |
-| Validation Images | 524 |
-| Testing Images | 624 |
-| Image Resolution | 224 × 224 |
-| Number of Classes | 2 |
-| Number of Clients | 5 |
-| Distribution | Non-IID |
-| Dirichlet Parameter | 0.5 |
-
-### Sample Chest X-ray Images
+The project uses PneumoniaMNIST from MedMNIST v2. The dataset contains 5,856 chest X-rays in two classes: normal and pneumonia.
 
 <p align="center">
-  <img src="img/chest_xrays.png" width="85%">
+  <img src="img/Figure_2_Dataset_Samples.png" width="85%" alt="Sample normal and pneumonia chest X-rays">
+  <br>
+  <em>Figure 2. Sample normal and pneumonia chest X-rays.</em>
 </p>
+
+| Dataset split | Images |
+|---|---:|
+| Training | 4,708 |
+| Validation | 524 |
+| Test | 624 |
+
+The experiments use 224 × 224 grayscale images. The test set was not used in the preliminary results.
+
+The training images were divided among five clients using a Dirichlet distribution with α = 0.5. Each image was assigned to exactly one client.
 
 <p align="center">
-  <b>Figure 2: Sample Normal and Pneumonia Chest X-ray Images</b>
+  <img src="img/Figure_3_Client_Distribution.png" width="85%" alt="Class distribution across five healthcare clients">
+  <br>
+  <em>Figure 3. Non-IID distribution of normal and pneumonia images across five clients.</em>
 </p>
 
-### Non-IID Client Distribution
+## 5. Proposed Methodology
 
-The training dataset is distributed among five clients using a Dirichlet distribution with α = 0.5.
+Each client receives a sensitivity score between 0 and 1. The system administrator sets the score according to the applicable privacy policy.
 
-| Client | Normal | Pneumonia | Total |
-|---|---:|---:|---:|
-| Client 1 | 97 | 1311 | 1408 |
-| Client 2 | 565 | 353 | 918 |
-| Client 3 | 386 | 166 | 552 |
-| Client 4 | 109 | 1024 | 1133 |
-| Client 5 | 57 | 640 | 697 |
-| Total | 1214 | 3494 | 4708 |
-
-<p align="center">
-  <img src="img/client_distribution.png" width="85%">
-</p>
-
-<p align="center">
-  <b>Figure 3: Non-IID Data Distribution Across Five Healthcare Clients</b>
-</p>
-
-Dataset source: [MedMNIST](https://medmnist.com/)
-
-## 5. Technologies Used
-
-| Category | Technology |
-|---|---|
-| Programming Language | Python |
-| Development Environment | Google Colab |
-| Deep Learning Framework | PyTorch |
-| Privacy Framework | Opacus (Proposed) |
-| Numerical Processing | NumPy |
-| Data Handling | Pandas |
-| Visualization | Matplotlib |
-| Model | CNN |
-| Federated Algorithm | FedAvg |
-| Dataset | PneumoniaMNIST |
-| Version Control | Git and GitHub |
-
-## 6. Proposed Methodology
-
-### 6.1 Local Healthcare Clients
-
-Each healthcare client maintains its own local medical image dataset and trains a CNN model without transferring raw images to the central server.
-
-### 6.2 Client Sensitivity Score
-
-Each client is assigned a sensitivity score between 0 and 1.
-
-- Higher sensitivity requires greater privacy protection.
-- Lower sensitivity requires comparatively less privacy protection.
-
-The sensitivity score is assigned according to the system's privacy policy.
-
-### 6.3 Adaptive Privacy Budget
-
-The privacy budget for each client is calculated using:
+The proposed privacy budget for client \(k\) is:
 
 ```math
-\epsilon_k = \epsilon_{\max} - s_k(\epsilon_{\max}-\epsilon_{\min})
+\epsilon_k = \epsilon_{\max} - s_k(\epsilon_{\max} - \epsilon_{\min})
 ```
 
-Where:
+A higher sensitivity score gives the client a smaller privacy budget. Under the same differential privacy definition and accounting method, a smaller budget provides stronger privacy protection.
 
-- εk: Privacy budget of client k.
-- sk: Client sensitivity score.
-- εmax: Maximum privacy budget.
-- εmin: Minimum privacy budget.
+The proposed training process is:
 
-Higher sensitivity results in a smaller privacy budget.
+1. Train the local CNN on the client’s medical images.
+2. Clip per-example gradients and add calibrated noise using DP-SGD.
+3. Track cumulative privacy loss across training rounds.
+4. Retain the k largest-magnitude components of the protected update.
+5. Send the sparse update to the server for weighted averaging.
 
-### 6.4 Differentially Private Local Training
+The preliminary experiments do not include DP-SGD, privacy accounting, or Top-k sparsification.
 
-DP-SGD is proposed to protect sensitive training information through:
+## 6. Technologies Used
 
-- Per-example gradient calculation.
-- Gradient clipping.
-- Calibrated noise addition.
-- Cumulative privacy loss accounting.
-
-### 6.5 Top-k Gradient Sparsification
-
-Top-k sparsification retains only the largest-magnitude components of the private model update.
-
-This is intended to reduce the amount of information transmitted to the central server.
-
-### 6.6 Weighted Federated Averaging
-
-The central server combines local model updates using Weighted FedAvg.
-
-Each client's contribution is weighted according to its number of training samples.
+| Technology | Purpose |
+|---|---|
+| Python | Implementation |
+| PyTorch | CNN training and federated learning |
+| Google Colab | Experiment environment |
+| MedMNIST | Medical image dataset |
+| Opacus | Proposed DP-SGD integration |
+| Git and GitHub | Version control |
 
 ## 7. Experimental Results
 
-### 7.1 Federated Training Performance
+### Federated Training Performance
 
-The client-weighted Poisson-sampling experiment was conducted over five federated learning rounds.
-
-<p align="center">
-  <img src="img/training_performance.png" width="85%">
-</p>
+The client-weighted Poisson-sampling experiment ran for five federated rounds. Validation accuracy decreased from 71.37% to 65.27%, while macro F1 increased from 50.13% to 60.62%.
 
 <p align="center">
-  <b>Figure 4: Validation Accuracy and Macro F1-score Across Five Federated Learning Rounds</b>
+  <img src="img/Figure_4_Training_Performance.png" width="85%" alt="Validation accuracy and macro F1 across five rounds">
+  <br>
+  <em>Figure 4. Validation accuracy and macro F1 across five federated rounds.</em>
 </p>
 
-- Initial validation accuracy: 71.37%
-- Final validation accuracy: 65.27%
-- Initial macro F1-score: 50.13%
-- Final macro F1-score: 60.62%
+### Confusion Matrix
 
-### 7.2 Confusion Matrix
+In the final round, the model correctly classified 81 normal images and 261 pneumonia images. It misclassified 54 normal images as pneumonia and 128 pneumonia images as normal.
 
 <p align="center">
-  <img src="img/confusion_matrix.png" width="75%">
+  <img src="img/Figure_5_Confusion_Matrix.png" width="70%" alt="Validation confusion matrix">
+  <br>
+  <em>Figure 5. Validation confusion matrix for client-weighted Poisson sampling.</em>
 </p>
 
-<p align="center">
-  <b>Figure 5: Validation Confusion Matrix</b>
-</p>
-
-The model correctly classified 81 normal images and 261 pneumonia images in the final client-weighted Poisson-sampling round.
-
-### 7.3 Model Performance Comparison
+### Model Comparison
 
 | Method | Accuracy | Macro F1 |
 |---|---:|---:|
-| Majority-Class Predictor | 74.24% | 42.61% |
+| Majority-class predictor | 74.24% | 42.61% |
 | Standard FedAvg | 74.24% | 42.61% |
-| Class-Balanced FedAvg | 65.65% | 62.21% |
-| Poisson-Sampled FedAvg | 70.04% | 47.58% |
-| Client-Weighted Poisson FedAvg | 65.27% | 60.62% |
-| Centralized Diagnostic | 72.71% | 63.89% |
+| Class-balanced FedAvg | 65.65% | 62.21% |
+| Poisson-sampled FedAvg | 70.04% | 47.58% |
+| Client-weighted Poisson FedAvg | 65.27% | 60.62% |
+| Centralized diagnostic | 72.71% | 63.89% |
 
 <p align="center">
-  <img src="img/model_comparison.png" width="90%">
+  <img src="img/Figure_6_Model_Comparison.png" width="90%" alt="Preliminary validation performance comparison">
+  <br>
+  <em>Figure 6. Preliminary validation performance across training configurations.</em>
 </p>
 
-<p align="center">
-  <b>Figure 6: Preliminary Model Performance Comparison</b>
-</p>
+The runs used different training settings, so the results do not establish that one method is better than another. Standard FedAvg matched the majority-class predictor. Class-balanced FedAvg had a higher macro F1, showing why accuracy alone can be misleading on this imbalanced dataset.
 
-These preliminary experiments use different training configurations and should not be interpreted as a controlled comparison.
+## 8. Limitations and Future Work
 
-## 8. Repository Structure
+The five clients are simulated partitions of one benchmark dataset, not separate hospitals. The results use validation data only. The experiments do not yet provide a differential privacy guarantee.
 
-```text
-Sensitivity-Aware-Privacy-Preserving-Federated-Learning/
-│
-├── code/
-│
-├── img/
-│   ├── architecture.png
-│   ├── chest_xrays.png
-│   ├── client_distribution.png
-│   ├── training_performance.png
-│   ├── confusion_matrix.png
-│   └── model_comparison.png
-│
-├── LICENSE
-└── README.md
-```
+Next steps are to implement adaptive privacy budgets, DP-SGD, cumulative privacy accounting, and Top-k sparsification. Controlled experiments should then compare non-private, fixed-budget, and sensitivity-aware training on privacy loss, classification performance, and communication cost.
 
-## 9. Limitations
+## 9. Team Members
 
-- Healthcare clients are simulated using a single benchmark dataset.
-- Actual hospital data has not been used.
-- Adaptive differential privacy has not yet been implemented.
-- Top-k sparsification has not yet been implemented.
-- No formal differential privacy guarantee is currently provided.
-- Preliminary results are based on validation data.
-
-## 10. Future Work
-
-- Implement adaptive privacy budget allocation.
-- Integrate DP-SGD using Opacus.
-- Implement cumulative privacy loss accounting.
-- Apply Top-k gradient sparsification.
-- Evaluate privacy and classification performance.
-- Measure communication and computational costs.
-- Validate the framework using additional healthcare datasets.
-
-## 11. Team Details
-
-Project Title: Sensitivity-Aware Adaptive Privacy-Preserving Federated Learning for Smart Healthcare Systems
-
-Institution: Saveetha Engineering College, Chennai
-
-### Team Members
+Saveetha Engineering College, Chennai, India
 
 | Name | Department |
 |---|---|
@@ -275,18 +144,10 @@ Institution: Saveetha Engineering College, Chennai
 | K. Hemanth Yadav | Cyber Security |
 | M. V. Vamsidhar Reddy | Computer Science and Engineering |
 
-## 12. References
+## 10. References
 
-1. B. McMahan et al., "Communication-Efficient Learning of Deep Networks from Decentralized Data," 2017.
-
-2. P. Kairouz et al., "Advances and Open Problems in Federated Learning," 2021.
-
-3. L. Zhu, Z. Liu, and S. Han, "Deep Leakage from Gradients," 2019.
-
-4. M. Abadi et al., "Deep Learning with Differential Privacy," 2016.
-
-5. A. Yousefpour et al., "Opacus: User-Friendly Differential Privacy Library in PyTorch," 2021.
-
-6. L. Zheng et al., "Sensitivity-Aware Differential Privacy for Federated Medical Imaging," 2025.
-
-7. J. Yang et al., "MedMNIST v2 – A Large-Scale Lightweight Benchmark for 2D and 3D Biomedical Image Classification," 2023.
+1. B. McMahan et al., “Communication-Efficient Learning of Deep Networks from Decentralized Data,” 2017.
+2. L. Zhu, Z. Liu, and S. Han, “Deep Leakage from Gradients,” 2019.
+3. M. Abadi et al., “Deep Learning with Differential Privacy,” 2016.
+4. A. Yousefpour et al., “Opacus: User-Friendly Differential Privacy Library in PyTorch,” 2021.
+5. J. Yang et al., “MedMNIST v2: A Large-Scale Lightweight Benchmark for 2D and 3D Biomedical Image Classification,” 2023.
